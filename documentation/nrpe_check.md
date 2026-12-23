@@ -54,3 +54,13 @@ nrpe_check 'check_load' do
   template 'check_load.cfg.erb'
 end
 ```
+
+## Check file controls
+
+Set `config_file` to use the same custom path for creation and removal. Create its parent directory first.
+Use `file_owner`, `file_group` and `file_mode` to manage access to generated files and templates.
+Make sure the NRPE daemon can read them. Set `sensitive true` to suppress content in Chef logs.
+Set `notify_service false` when another resource manages service notifications.
+
+Pass `parameters` as an array to escape each argument separately, or as a raw string for existing commands.
+For templates, use `template_cookbook` to select a cookbook and `template_variables` for ERB values.

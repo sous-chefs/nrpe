@@ -30,6 +30,8 @@ property :debug, [Integer, String], default: 0
 property :dont_blame_nrpe, [Integer, String], default: 0
 property :command_timeout, [Integer, String], default: 60
 property :connection_timeout, [Integer, String, nil], default: nil
+property :config_mode, String
+property :search_hosts, [true, false], default: true
 property :allowed_hosts, Array, default: []
 property :server_role, String, default: 'monitoring'
 property :using_solo_search, [true, false], default: false
@@ -54,7 +56,8 @@ action :install do
     else
       new_resource.packages.each do |pkg, pkg_details|
         package pkg do
-          version pkg_details['version'] if pkg_details['version']
+          pin = pkg_details['version'] || pkg_details[:version]
+          version pin if pin
           options new_resource.package_options if new_resource.package_options
         end
       end
@@ -155,6 +158,7 @@ action :configure do
   end
 
   directory include_dir do
+    recursive true
     group new_resource.group
     mode '0750'
   end
@@ -162,6 +166,7 @@ action :configure do
   template "#{new_resource.conf_dir}/nrpe.cfg" do
     cookbook 'nrpe'
     source 'nrpe.cfg.erb'
+    mode new_resource.config_mode if new_resource.config_mode
     group new_resource.group
     variables(
       nrpe: new_resource,
@@ -183,6 +188,15 @@ action :start do
   service new_resource.service_name do
     action %i(enable start)
     supports restart: true, reload: true, status: true
+  end
+end
+
+%i(stop restart reload enable disable).each do |operation|
+  action operation do
+    service new_resource.service_name do
+      action operation
+      supports restart: true, reload: true, status: true
+    end
   end
 end
 
@@ -225,15 +239,17 @@ action_class do
   def nrpe_allowed_hosts(resource)
     mon_host = ['127.0.0.1', '::1']
 
-    if resource.multi_environment_monitoring
-      search(:node, "roles:#{resource.server_role}") { |n| mon_host << n['ipaddress'] }
-    elsif !Chef::Config[:solo] || resource.using_solo_search
-      search(:node, "roles:#{resource.server_role} AND chef_environment:#{node.chef_environment}") { |n| mon_host << n['ipaddress'] }
-    end
+    if resource.search_hosts
+      if resource.multi_environment_monitoring
+        search(:node, "roles:#{resource.server_role}") { |n| mon_host << n['ipaddress'] }
+      elsif !Chef::Config[:solo] || resource.using_solo_search
+        search(:node, "roles:#{resource.server_role} AND chef_environment:#{node.chef_environment}") { |n| mon_host << n['ipaddress'] }
+      end
 
-    mon_host << node['ipaddress'] if node.run_list.roles.include?(resource.server_role) && !mon_host.include?(node['ipaddress'])
+      mon_host << node['ipaddress'] if node.run_list.roles.include?(resource.server_role) && !mon_host.include?(node['ipaddress'])
+    end
     mon_host.concat(resource.allowed_hosts)
-    mon_host.uniq.sort
+    mon_host.compact.map(&:strip).reject(&:empty?).uniq.sort
   end
 
   def nrpe_systemd_unit(resource)

@@ -83,3 +83,13 @@ nrpe 'default' do
   allowed_hosts %w(192.0.2.10 192.0.2.11)
 end
 ```
+
+## Configuration and service controls
+
+Set `search_hosts false` to use only loopback addresses and explicit `allowed_hosts`.
+Missing and blank addresses are ignored, and whitespace is trimmed before deduplication.
+Set `config_mode` to control access to nrpe.cfg. Missing parent directories are created.
+Package version pins accept both symbol and string keys.
+
+Use `:stop`, `:restart`, `:reload`, `:enable` or `:disable` for independent service operations.
+These actions preserve the configuration and packages.
