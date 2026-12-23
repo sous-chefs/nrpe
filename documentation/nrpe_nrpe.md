@@ -93,3 +93,10 @@ Package version pins accept both symbol and string keys.
 
 Use `:stop`, `:restart`, `:reload`, `:enable` or `:disable` for independent service operations.
 These actions preserve the configuration and packages.
+
+## Monitoring Plugins source availability
+
+The default 2.4.0 source install tries Debian's original release archive before the upstream site.
+Both downloads and cached files must match SHA-256
+`d75d5eb029597e411b9708afc5635768137018853cd1d90d000323c2831de40f`.
+A different version, custom base URL or explicit checksum keeps the original single-source behaviour.

@@ -86,6 +86,53 @@ describe 'nrpe' do
     it { is_expected.to create_user('nagios').with(system: true, group: 'nagios') }
     it { is_expected.to run_bash('compile-nagios-nrpe') }
     it { is_expected.to run_bash('compile-monitoring-plugins') }
+
+    it 'pins the default release and keeps upstream as a fallback' do
+      expect(chef_run).to create_remote_file("#{Chef::Config[:file_cache_path]}/monitoring-plugins-2.4.0.tar.gz").with(
+        source: %w(https://deb.debian.org/debian/pool/main/m/monitoring-plugins/monitoring-plugins_2.4.0.orig.tar.gz
+                   https://www.monitoring-plugins.org/download/monitoring-plugins-2.4.0.tar.gz),
+        checksum: 'd75d5eb029597e411b9708afc5635768137018853cd1d90d000323c2831de40f'
+      )
+    end
+
+    context 'on Debian-family ARM64 systems' do
+      automatic_attributes['kernel']['machine'] = 'aarch64'
+
+      it 'locates the native SSL libraries' do
+        expect(chef_run.bash('compile-nagios-nrpe').code).to include('--with-ssl-lib=/usr/lib/aarch64-linux-gnu')
+      end
+    end
+
+    context 'with a private mirror' do
+      recipe do
+        nrpe 'custom' do
+          install_method 'source'
+          plugins_url 'https://example.org/plugins'
+          plugins_checksum 'a' * 64
+        end
+      end
+
+      it 'uses only the requested source and checksum' do
+        expect(chef_run).to create_remote_file_if_missing("#{Chef::Config[:file_cache_path]}/monitoring-plugins-2.4.0.tar.gz").with(
+          source: ['https://example.org/plugins/monitoring-plugins-2.4.0.tar.gz'], checksum: 'a' * 64
+        )
+      end
+    end
+
+    context 'with a different version' do
+      recipe do
+        nrpe 'custom' do
+          install_method 'source'
+          plugins_version '2.3.3'
+        end
+      end
+
+      it 'does not reuse the release checksum' do
+        expect(chef_run).to create_remote_file_if_missing("#{Chef::Config[:file_cache_path]}/monitoring-plugins-2.3.3.tar.gz").with(
+          source: ['https://www.monitoring-plugins.org/download/monitoring-plugins-2.3.3.tar.gz'], checksum: nil
+        )
+      end
+    end
   end
 
   context 'with action :remove' do

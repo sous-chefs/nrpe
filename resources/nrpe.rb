@@ -112,9 +112,17 @@ action :install do
     end
 
     remote_file "#{Chef::Config[:file_cache_path]}/monitoring-plugins-#{new_resource.plugins_version}.tar.gz" do
-      source "#{new_resource.plugins_url}/monitoring-plugins-#{new_resource.plugins_version}.tar.gz"
-      checksum new_resource.plugins_checksum if new_resource.plugins_checksum
-      action :create_if_missing
+      upstream = "#{new_resource.plugins_url}/monitoring-plugins-#{new_resource.plugins_version}.tar.gz"
+      if upstream == 'https://www.monitoring-plugins.org/download/monitoring-plugins-2.4.0.tar.gz' && !new_resource.plugins_checksum
+        # The Debian orig tarball includes the release configure script.
+        source ['https://deb.debian.org/debian/pool/main/m/monitoring-plugins/monitoring-plugins_2.4.0.orig.tar.gz', upstream]
+        checksum 'd75d5eb029597e411b9708afc5635768137018853cd1d90d000323c2831de40f'
+        action :create
+      else
+        source upstream
+        checksum new_resource.plugins_checksum if new_resource.plugins_checksum
+        action :create_if_missing
+      end
     end
 
     bash 'compile-monitoring-plugins' do

@@ -42,7 +42,14 @@ module NrpeCookbook
     def default_ssl_lib_dir
       case node['platform_family']
       when 'debian'
-        node['kernel']['machine'] == 'i686' ? '/usr/lib/i386-linux-gnu' : '/usr/lib/x86_64-linux-gnu'
+        case node['kernel']['machine']
+        when 'i686'
+          '/usr/lib/i386-linux-gnu'
+        when 'aarch64', 'arm64'
+          '/usr/lib/aarch64-linux-gnu'
+        else
+          '/usr/lib/x86_64-linux-gnu'
+        end
       when 'rhel', 'fedora', 'amazon'
         node['kernel']['machine'] == 'i686' ? '/usr/lib' : '/usr/lib64'
       else
