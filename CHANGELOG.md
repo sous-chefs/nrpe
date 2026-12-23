@@ -2,6 +2,13 @@
 
 This file is used to list changes made in each version of nrpe
 
+## [5.1.0](https://github.com/sous-chefs/nrpe/compare/v5.0.0...v5.1.0) (2026-12-23)
+
+
+### Features
+
+* configure NRPE checks and service lifecycle ([#188](https://github.com/sous-chefs/nrpe/issues/188)) ([862de19](https://github.com/sous-chefs/nrpe/commit/862de195cceaaeb5403c09484221b9adc6cf79fa))
+
 ## [5.0.0](https://github.com/sous-chefs/nrpe/compare/v4.0.19...v5.0.0) (2026-05-07)
 
 
