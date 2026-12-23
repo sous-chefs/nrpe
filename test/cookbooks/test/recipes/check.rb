@@ -10,7 +10,9 @@ nrpe_check 'check_root_disk_space' do
   command '/usr/lib/nagios/plugins/check_disk'
   warning_condition '5%'
   critical_condition '1%'
-  parameters '-p /'
+  parameters ['-p', '/']
+  file_mode '0640'
+  file_group platform_family?('debian') ? 'nagios' : 'nrpe'
 end
 
 nrpe 'default' do
