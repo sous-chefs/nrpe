@@ -12,5 +12,7 @@ dont_blame_nrpe=<%= @nrpe.dont_blame_nrpe %>
 debug=<%= @nrpe.debug %>
 command_timeout=<%= @nrpe.command_timeout %>
 <%= "connection_timeout=#{@nrpe.connection_timeout}" unless @nrpe.connection_timeout.nil? %>
-allowed_hosts=<%= @mon_host.join(',') %>
+<% @host_lines.each do |line| -%>
+allowed_hosts=<%= line %>
+<% end -%>
 include_dir=<%= @nrpe_directory %>

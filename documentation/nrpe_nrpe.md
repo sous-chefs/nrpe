@@ -100,3 +100,14 @@ The default 2.4.0 source install tries Debian's original release archive before 
 Both downloads and cached files must match SHA-256
 `d75d5eb029597e411b9708afc5635768137018853cd1d90d000323c2831de40f`.
 A different version, custom base URL or explicit checksum keeps the original single-source behaviour.
+
+## Large allowed host lists
+
+NRPE 4.1.3 accepts repeated `allowed_hosts` directives. The cookbook splits long lists
+at address boundaries to fit the daemon's line reader. Comma-separated groups in an array
+are expanded before sorting and deduplication. Entries must be single-line strings or nil.
+
+Set `max_allowed_hosts` to a positive integer to reject unexpected growth before writing
+configuration. The count includes distinct explicit, discovered and loopback addresses.
+The default has no count limit. Chef Solo skips remote discovery in every environment mode
+unless `using_solo_search` is enabled.

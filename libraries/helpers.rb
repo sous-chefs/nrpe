@@ -2,6 +2,32 @@
 
 module NrpeCookbook
   module Helpers
+    def allowed_host_lines(entries, maximum)
+      # NRPE reads MAX_INPUT_BUFFER - 2 bytes, including the newline.
+      max_value_bytes = 2046 - "allowed_hosts=\n".bytesize
+      hosts = entries.compact.flat_map do |entry|
+        unless entry.is_a?(String) && !entry.match?(/[\r\n\x00]/)
+          raise ArgumentError, 'allowed_hosts entries must be single-line strings'
+        end
+
+        entry.split(',').map(&:strip)
+      end.reject(&:empty?).uniq.sort
+
+      if maximum && hosts.size > maximum
+        raise ArgumentError, "allowed_hosts contains #{hosts.size} distinct hosts, exceeding max_allowed_hosts #{maximum}"
+      end
+
+      hosts.each_with_object([]) do |host, lines|
+        raise ArgumentError, 'allowed_hosts entry exceeds NRPE line length' if host.bytesize > max_value_bytes
+
+        if lines.empty? || lines.last.bytesize + 1 + host.bytesize > max_value_bytes
+          lines << host
+        else
+          lines.last << ',' << host
+        end
+      end
+    end
+
     def default_install_method
       return 'package' if platform?('opensuseleap')
 
