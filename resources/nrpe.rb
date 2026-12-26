@@ -33,6 +33,7 @@ property :connection_timeout, [Integer, String, nil], default: nil
 property :config_mode, String
 property :search_hosts, [true, false], default: true
 property :allowed_hosts, Array, default: []
+property :max_allowed_hosts, Integer, callbacks: { 'must be positive' => lambda(&:positive?) }
 property :server_role, String, default: 'monitoring'
 property :using_solo_search, [true, false], default: false
 property :multi_environment_monitoring, [true, false], default: false
@@ -160,6 +161,8 @@ end
 action :configure do
   include_dir = "#{new_resource.conf_dir}/nrpe.d"
 
+  host_lines = nrpe_allowed_hosts(new_resource)
+
   service new_resource.service_name do
     action :nothing
     supports restart: true, reload: true, status: true
@@ -178,7 +181,7 @@ action :configure do
     group new_resource.group
     variables(
       nrpe: new_resource,
-      mon_host: nrpe_allowed_hosts(new_resource),
+      host_lines: host_lines,
       nrpe_directory: include_dir
     )
     notifies :restart, "service[#{new_resource.service_name}]", :delayed
@@ -248,16 +251,16 @@ action_class do
     mon_host = ['127.0.0.1', '::1']
 
     if resource.search_hosts
-      if resource.multi_environment_monitoring
-        search(:node, "roles:#{resource.server_role}") { |n| mon_host << n['ipaddress'] }
-      elsif !Chef::Config[:solo] || resource.using_solo_search
-        search(:node, "roles:#{resource.server_role} AND chef_environment:#{node.chef_environment}") { |n| mon_host << n['ipaddress'] }
+      if !Chef::Config[:solo] || resource.using_solo_search
+        query = "roles:#{resource.server_role}"
+        query += " AND chef_environment:#{node.chef_environment}" unless resource.multi_environment_monitoring
+        search(:node, query) { |n| mon_host << n['ipaddress'] }
       end
 
       mon_host << node['ipaddress'] if node.run_list.roles.include?(resource.server_role) && !mon_host.include?(node['ipaddress'])
     end
     mon_host.concat(resource.allowed_hosts)
-    mon_host.compact.map(&:strip).reject(&:empty?).uniq.sort
+    allowed_host_lines(mon_host, resource.max_allowed_hosts)
   end
 
   def nrpe_systemd_unit(resource)

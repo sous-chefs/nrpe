@@ -62,3 +62,23 @@ describe 'NRPE options' do
     it { expect(chef_run.file('/opt/checks/volume.cfg')).not_to notify('service[nagios-nrpe-server]') }
   end
 end
+
+describe 'cross-environment discovery on Chef Solo' do
+  platform 'ubuntu', '24.04'
+  step_into :nrpe
+
+  before { allow(Chef::Config).to receive(:[]).and_call_original }
+
+  recipe do
+    nrpe 'solo' do
+      action :configure
+      multi_environment_monitoring true
+    end
+  end
+
+  it 'uses loopback hosts without querying the server' do
+    allow(Chef::Config).to receive(:[]).with(:solo).and_return(true)
+    expect_any_instance_of(Chef::Provider).not_to receive(:search)
+    expect(chef_run).to render_file('/etc/nagios/nrpe.cfg').with_content(/^allowed_hosts=127.0.0.1,::1$/)
+  end
+end
